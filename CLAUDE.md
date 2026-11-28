@@ -12,7 +12,8 @@
 - Hecho: landing, paywall, onboarding, app de demostración, páginas legales (borradores) y el gate `npm run verificar`.
 - Hecho en código (épica E1, ECU-2 a ECU-10 y ECU-6): sesión real, webhook de Hotmart (`app/api/hotmart`), correos con Resend (`resend: true`), datos en Supabase, invitar hermanos, ver los cambios de los demás (sondeo cada 30 s), vigencia por fecha y cron de retención con baja (`MARKETING_ACTIVO = false`).
 - Sin probar en producción: `supabase` y `hotmart` siguen en `false` en `lib/marca.ts` hasta probarlos de punta a punta (ECU-17 y ECU-18).
-- No hecho (épica E2, `docs/backlog/E2-listo-para-vender/`): cerrar la cuenta desde la app, borrado automático tras cancelar, aviso de renovación anual (por eso `COMPROMISOS_LEGALES_CUMPLIDOS = false`), recordatorios push de dosis y citas, y los datos legales del titular. No hay proveedor de medición, por decisión del alumno.
+- Hecho en código (ECU-12): cerrar la cuenta desde «Tu suscripción» (`app/app/plan/actions.ts`, `supabase/cerrar-cuenta.sql`).
+- No hecho (épica E2, `docs/backlog/E2-listo-para-vender/`): borrado automático tras cancelar, aviso de renovación anual (por eso `COMPROMISOS_LEGALES_CUMPLIDOS = false`), recordatorios push de dosis y citas, y los datos legales del titular. No hay proveedor de medición, por decisión del alumno.
 - `/app` ya tiene el guard: con `supabase: true` y sin sesión real, redirige a `/entrar`.
 - Sin Supabase conectado, `/app` y `/entrar` son una demostración: no crean cuentas, no envían correos y muestran un banner que lo dice.
 - No prometas en pantalla lo que el código no hace: revisa que ningún texto hable de sincronía, correos o cobros que aún no existen.

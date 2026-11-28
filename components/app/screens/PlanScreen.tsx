@@ -14,6 +14,7 @@ import { CalendarCheck, CreditCard, HeartHandshake, ShieldCheck, Users } from 'l
 import { Btn, Card, CountUp, LinkBtn, PageHeader, Pill } from '@/components/app/ui';
 import { PrimerosPasos, TEXTO_SUSCRIPCION_INACTIVA } from '@/components/app/retencion';
 import { Sheet } from '@/components/app/Sheet';
+import { CerrarCuenta } from '@/components/app/CerrarCuenta';
 import { track } from '@/lib/analytics';
 import { MARCA } from '@/lib/marca';
 import { datosTexto, sincroTexto, textoConservacion, PRECIO_ANIO, PRECIO_ANIO_POR_MES, PRECIO_MES, textoMesesGratis, usd } from '@/lib/oferta';
@@ -189,6 +190,8 @@ export default function PlanScreen() {
       >
         Quiero cancelar
       </Btn>
+
+      <CerrarCuenta />
 
       {data.demo && <DemoPlan />}
 
