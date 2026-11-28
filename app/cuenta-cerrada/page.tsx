@@ -19,7 +19,7 @@ export default function CuentaCerradaPage() {
         </h1>
         <p className="mt-2 text-[16px] leading-snug text-[var(--text-secondary)]">
           {real
-            ? `Borramos tu cuenta y tus datos de ${MARCA.nombre}. Si pagabas la suscripción, recuerda cancelarla en Hotmart. Gracias por habernos dejado acompañarlos.`
+            ? `Borramos tu cuenta de ${MARCA.nombre}. Solo conservamos el registro de pagos, que no tiene datos de salud. Si pagabas la suscripción, recuerda cancelarla en Hotmart. Gracias por habernos dejado acompañarlos.`
             : 'Borramos los datos de la demostración guardados en este navegador.'}
         </p>
         <Link

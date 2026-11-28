@@ -51,7 +51,7 @@ describe('cerrarCuenta', () => {
     expect((await cerrarCuenta('CERRAR')).ok).toBe(false);
     marca.conexiones.supabase = true;
     crearClienteServidor.mockResolvedValue(sesion(null));
-    expect(await cerrarCuenta('CERRAR')).toEqual({ ok: false, error: 'Tu sesión venció. Vuelve a entrar.' });
+    expect(await cerrarCuenta('CERRAR')).toEqual({ ok: false, error: 'Tu sesión venció. Vuelve a entrar.', motivo: 'sesion' });
     expect(crearClienteServicio).not.toHaveBeenCalled();
   });
   it('cierra la cuenta de la sesión: primero los datos del círculo, después el usuario de Auth', async () => {
@@ -68,16 +68,19 @@ describe('cerrarCuenta', () => {
     for (const r of [{ data: null, error: { message: 'x' } }, new Error('red')]) {
       const s = servicio(r);
       crearClienteServicio.mockReturnValue(s);
-      expect((await cerrarCuenta('CERRAR')).ok).toBe(false);
+      expect(await cerrarCuenta('CERRAR')).toMatchObject({ ok: false, motivo: 'generico' });
       expect(s.auth.admin.deleteUser).not.toHaveBeenCalled();
     }
   });
-  it('si falla el borrado en Auth, avisa con un error genérico (se puede reintentar)', async () => {
+  it('si falla el borrado en Auth, dice que los datos ya se borraron y que falta cerrar el acceso', async () => {
     crearClienteServidor.mockResolvedValue(sesion({ id: 'u1' }));
     for (const b of [{ error: { message: 'x' } }, new Error('red')]) {
-      crearClienteServicio.mockReturnValue(servicio(undefined, b));
+      const s = servicio(undefined, b);
+      crearClienteServicio.mockReturnValue(s);
       const r = await cerrarCuenta('CERRAR');
-      expect(r.ok).toBe(false);
+      expect(s.auth.admin.deleteUser).toHaveBeenCalledWith('u1');
+      expect(r).toMatchObject({ ok: false, motivo: 'parcial' });
+      expect(JSON.stringify(r)).toContain('Ya borramos tus datos');
       expect(JSON.stringify(r)).not.toMatch(/u1|red|message/);
     }
   });

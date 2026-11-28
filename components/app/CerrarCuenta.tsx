@@ -26,6 +26,7 @@ export function CerrarCuenta() {
   const [estado, setEstado] = useState<'inicio' | 'enviando' | 'fallo'>('inicio');
   const [error, setError] = useState('');
   const cerrojo = useRef(false);
+  const parcial = useRef(false); // los datos del círculo ya se borraron en un intento anterior
   const organizador = data.members.find((m) => m.id === data.currentUserId)?.role === 'Organizador';
   const listo = confirmaCierre(texto);
 
@@ -51,19 +52,33 @@ export function CerrarCuenta() {
       window.location.assign(urlCuentaCerrada());
       return;
     }
-    try {
-      await actions.vaciarCola();
-      const r = await cerrarCuenta(texto);
-      if (!r.ok) {
-        setError(r.error);
-        setEstado('fallo');
-        cerrojo.current = false;
-        return;
-      }
-    } catch {
-      setError('No pudimos cerrar tu cuenta. Vuelve a intentarlo en unos minutos.');
+    const fallar = (mensaje: string) => {
+      setError(mensaje);
       setEstado('fallo');
       cerrojo.current = false;
+    };
+    try {
+      // Lo anotado que no salió todavía se perdería (y saldría después de cerrar, ya sin permiso): primero eso.
+      if (!(await actions.vaciarCola())) {
+        fallar('Hay cambios que todavía no se guardaron. Revisa tu conexión y vuelve a intentarlo: no se borró nada.');
+        return;
+      }
+      const r = await cerrarCuenta(texto);
+      if (!r.ok) {
+        // Si el intento anterior ya borró los datos y solo faltaba el acceso, una sesión que ya no sirve
+        // quiere decir que la cuenta se terminó de borrar: se sigue hasta el final.
+        if (!(r.motivo === 'sesion' && parcial.current)) {
+          if (r.motivo === 'parcial') parcial.current = true;
+          fallar(r.error);
+          return;
+        }
+      }
+    } catch {
+      fallar(
+        parcial.current
+          ? 'Ya borramos tus datos del círculo, pero falta cerrar tu acceso. Vuelve a intentarlo para terminar.'
+          : 'No pudimos cerrar tu cuenta y no se borró nada. Vuelve a intentarlo en unos minutos.'
+      );
       return;
     }
     borrarBorrador();
@@ -109,11 +124,15 @@ export function CerrarCuenta() {
             <ul className="t-body flex list-disc flex-col gap-2 pl-5 text-[var(--text-primary)]">
               {organizador ? (
                 <li>
-                  Tú creaste el círculo: se borran el círculo y todo lo que tiene, también lo que anotaron tus hermanos. Ellos ya no podrán
-                  entrar.
+                  Tú creaste el círculo: se borran el círculo y todo lo que tiene, también lo que anotaron tus hermanos. Ellos conservan su
+                  cuenta, pero ya no verán este círculo.
                 </li>
               ) : (
-                <li>Sales del círculo. Lo que anotaste se queda para tu familia, pero sin tu nombre: aparecerá como «Un familiar».</li>
+                <li>
+                  Sales del círculo. Las dosis y notas que anotaste se quedan para tu familia, con el autor cambiado a «Un familiar». Si tu
+                  nombre o teléfono aparece en el perfil (por ejemplo, como contacto de emergencia), pídele a quien creó el círculo que lo
+                  cambie.
+                </li>
               )}
               <li>Cerrar la cuenta no cancela el cobro. Si pagas la suscripción, cancélala en Hotmart.</li>
             </ul>
@@ -127,13 +146,12 @@ export function CerrarCuenta() {
             <Download size={18} aria-hidden="true" />
             Descargar mis datos antes
           </Btn>
-          <TextInput
-            label={`Escribe ${PALABRA_CIERRE} para confirmar`}
-            value={texto}
-            onChange={setTexto}
-            maxLength={40}
-            error={estado === 'fallo' ? error : undefined}
-          />
+          <TextInput label={`Escribe ${PALABRA_CIERRE} para confirmar`} value={texto} onChange={setTexto} maxLength={40} />
+          {estado === 'fallo' && (
+            <p role="alert" className="t-body font-medium text-[var(--error-text)]">
+              {error}
+            </p>
+          )}
         </div>
       </Sheet>
     </>

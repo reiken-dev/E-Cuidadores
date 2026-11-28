@@ -31,6 +31,11 @@ begin
   end if;
 
   if exists (select 1 from public.members where user_id = p_user) then
+    -- Bloquea primero sus círculos, en el mismo orden que el borrado del organizador (círculo → miembros → dosis):
+    -- si un hermano y el organizador cierran a la vez, uno espera al otro en vez de chocar (deadlock).
+    perform 1 from public.circles c
+      where c.id in (select m.circle_id from public.members m where m.user_id = p_user)
+      order by c.id for update;
     update public.dose_logs d set given_by_name = 'Un familiar'
       where d.given_by = p_user
         and exists (select 1 from public.members m where m.circle_id = d.circle_id and m.user_id = p_user);

@@ -944,9 +944,10 @@ describe('cerrar mi cuenta (cerrar-cuenta.sql, ECU-12)', () => {
 
   it('si la última persona del círculo cierra su cuenta, el círculo se borra', async () => {
     const { db, A, B } = await conCierre();
-    await db.exec(`update public.circles set created_by = null where id = '${C}'`); // el círculo ya no tiene organizador
+    // El organizador se borró desde el panel de Supabase (sin cerrar_cuenta): el círculo queda sin organizador, con B.
+    await db.exec(`delete from auth.users where id = '${A}'`);
+    expect(await cuenta(db, `public.circles where id = '${C}' and created_by is null`)).toBe(1);
     expect((await db.query<{ r: string }>(cerrar(B))).rows[0].r).toBe('miembro');
-    expect((await db.query<{ r: string }>(cerrar(A))).rows[0].r).toBe('miembro');
     expect(await filasDelCirculo(db)).toBe(0);
   }, 60000);
 

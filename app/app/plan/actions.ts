@@ -9,29 +9,37 @@ import { MARCA } from '@/lib/marca';
 import { crearClienteServicio } from '@/lib/supabase/servicio';
 import { crearClienteServidor } from '@/lib/supabase/servidor';
 
-export type RespuestaCierre = { ok: true } | { ok: false; error: string };
+/** `parcial`: los datos del círculo ya se borraron, pero falta borrar el acceso (usuario de Auth). Reintentar es seguro. */
+export type RespuestaCierre = { ok: true } | { ok: false; error: string; motivo: 'confirmacion' | 'sesion' | 'parcial' | 'generico' };
 
-const GENERICO = 'No pudimos cerrar tu cuenta. Vuelve a intentarlo en unos minutos.';
+const GENERICO = 'No pudimos cerrar tu cuenta y no se borró nada. Vuelve a intentarlo en unos minutos.';
+const PARCIAL = 'Ya borramos tus datos del círculo, pero falta cerrar tu acceso. Vuelve a intentarlo para terminar.';
+const fallo = (motivo: 'confirmacion' | 'sesion' | 'parcial' | 'generico', error = GENERICO): RespuestaCierre => ({ ok: false, error, motivo });
 
 export async function cerrarCuenta(confirmacion: unknown): Promise<RespuestaCierre> {
-  if (!confirmaCierre(confirmacion)) return { ok: false, error: 'Escribe la palabra para confirmar.' };
-  if (!MARCA.conexiones.supabase) return { ok: false, error: GENERICO };
+  if (!confirmaCierre(confirmacion)) return fallo('confirmacion', 'Escribe la palabra para confirmar.');
+  if (!MARCA.conexiones.supabase) return fallo('generico');
   const db = await crearClienteServidor();
-  if (!db) return { ok: false, error: GENERICO };
+  if (!db) return fallo('generico');
   const { data, error } = await db.auth.getUser();
-  if (error || !data.user) return { ok: false, error: 'Tu sesión venció. Vuelve a entrar.' };
+  if (error || !data.user) return fallo('sesion', 'Tu sesión venció. Vuelve a entrar.');
   const userId = data.user.id;
 
   const servicio = crearClienteServicio();
-  if (!servicio) return { ok: false, error: GENERICO };
+  if (!servicio) return fallo('generico');
   try {
     const r = await servicio.rpc('cerrar_cuenta', { p_user: userId });
-    if (r.error) return { ok: false, error: GENERICO };
-    // Si falla aquí, los datos del círculo ya se borraron; reintentar es seguro (cerrar_cuenta es idempotente).
-    const b = await servicio.auth.admin.deleteUser(userId);
-    if (b.error) return { ok: false, error: GENERICO };
+    if (r.error) return fallo('generico');
   } catch {
-    return { ok: false, error: GENERICO };
+    return fallo('generico');
+  }
+  // Desde aquí los datos del círculo ya se borraron: si falla, se dice la verdad y se puede reintentar
+  // (cerrar_cuenta es idempotente).
+  try {
+    const b = await servicio.auth.admin.deleteUser(userId);
+    if (b.error) return fallo('parcial', PARCIAL);
+  } catch {
+    return fallo('parcial', PARCIAL);
   }
   return { ok: true };
 }

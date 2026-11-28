@@ -125,7 +125,7 @@ export function privacidad(): TextoLegal {
             : 'podrás pedir una copia de tus datos y su borrado escribiendo a ' + emailLegal + '.'),
         'Hay una excepción: lo que una ley nos obligue a conservar más tiempo, como los comprobantes y registros de pago. Esos registros no incluyen datos de salud.',
         CONECTADO
-          ? 'Si eliminas tu cuenta y tú creaste el círculo, se borran el círculo y todo lo que tiene (notas, medicinas, citas e historial de dosis), también lo que anotaron tus hermanos. Si eres un hermano invitado, sales del círculo y lo que anotaste se queda para tu familia, pero sin tu nombre.'
+          ? 'Si eliminas tu cuenta y tú creaste el círculo, se borran el círculo y todo lo que tiene (notas, medicinas, citas e historial de dosis), también lo que anotaron tus hermanos. Si eres un hermano invitado, sales del círculo y las dosis y notas que anotaste se quedan para tu familia, con el autor cambiado a "Un familiar" (el texto de las notas no cambia). En ambos casos conservamos el registro de pagos, que no tiene datos de salud.'
           : 'Si pides eliminar tu cuenta, el borrado alcanza a las notas, medicinas, citas e historial de dosis de tu círculo, salvo lo que otros hermanos sigan usando con su propia cuenta.',
       ],
     },
