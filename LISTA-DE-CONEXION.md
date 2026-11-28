@@ -29,7 +29,7 @@ El detalle de cada paso (con las instrucciones listas para pegarle a tu IA) est�
 - [ ] Alta con consentimientos: al crear la cuenta, guarda las dos casillas con `docs/conexion/alta-consentimientos.ts.txt`. Sin ese registro no publiques.
 - [ ] Protege `/app` con sesión: copia la lectura de sesión de `docs/conexion/guard-sesion.ts.txt` en `lib/sesion.ts` (el marcador `[COMPLETAR]` de ese archivo debe desaparecer). Sin sesión, `/app` redirige a `/entrar`.
 - [ ] Auth en el panel de Supabase (código listo en `lib/sesion.ts`, `proxy.ts`, `app/auth/callback` y `app/aceptar`):
-  - En Authentication → URL Configuration, añade `https://TU-DOMINIO/auth/callback` (y el de previsualización de Vercel si lo usas).
+  - En Authentication → URL Configuration, añade `https://TU-DOMINIO/auth/callback**` y `http://localhost:3000/auth/callback**` (y el de previsualización de Vercel si lo usas). Los `**` son obligatorios: la app pide la vuelta con `?next=` y, sin ellos, Supabase la rechaza y pone el Site URL en el enlace del correo.
   - Pon `NEXT_PUBLIC_SITE_URL` con tu dominio público: el callback redirige a él.
   - Confirma si quieres "Confirm email" activo; el flujo funciona con o sin él.
   - Rate limits: el límite de intentos del formulario es solo visual. La protección real es la de Supabase Auth (Authentication → Rate Limits): revísala. El proveedor de correo integrado de Supabase tiene un tope muy bajo: para producción configura un SMTP propio.

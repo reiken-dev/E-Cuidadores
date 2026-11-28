@@ -32,6 +32,27 @@ describe('plantillas de correo de Supabase Auth (ECU-4)', () => {
       expect(html).toContain('/auth/callback?next=/app');
       expect(html).toContain('&token_hash={{ .TokenHash }}&type=email');
       expect(html).not.toContain('ConfirmationURL');
+      // Si la URL de vuelta no está permitida, Supabase pone el Site URL (sin «?next=») en RedirectTo: esa rama no sirve.
+      expect(html).not.toContain('{{ if .RedirectTo }}');
+      expect(html.match(/\{\{ if and \.RedirectTo \(ne \.RedirectTo \.SiteURL\) \}\}/g)?.length).toBe(2);
+    }
+  });
+  // Supabase renderiza con html/template de Go. Dentro de un href, una acción ({{ … }}) después del cierre de un
+  // if/else cuyas ramas dejan la URL en partes distintas (antes y después del «?») es un «ambiguous context within a URL»:
+  // Supabase rechaza la plantilla y responde 500 «Error sending confirmation email» al registrarse (ECU-17).
+  it('ningún href tiene una acción después de un {{ end }}', () => {
+    for (const f of archivos) {
+      const html = readFileSync(new URL(f, dir), 'utf8');
+      for (const [, href] of html.matchAll(/href="([^"]*)"/g)) {
+        const trasCierre = href.split('{{ end }}').slice(1).join('');
+        expect(trasCierre, `${f}: ${href}`).not.toContain('{{');
+      }
+    }
+  });
+  it('los comentarios no llevan acciones de plantilla (Go también las interpreta dentro de <!-- -->)', () => {
+    for (const f of archivos) {
+      const html = readFileSync(new URL(f, dir), 'utf8');
+      for (const [comentario] of html.matchAll(/<!--[\s\S]*?-->/g)) expect(comentario, f).not.toContain('{{');
     }
   });
 });
