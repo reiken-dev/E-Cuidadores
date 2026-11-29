@@ -110,3 +110,19 @@ test('ninguna página principal se sale del ancho de la pantalla', async ({ page
     expect(ancho, `desborde horizontal en ${ruta}`).toBeLessThanOrEqual(pantalla + 1);
   }
 });
+
+test('en la demostración, «Cerrar mi cuenta» pide escribir la palabra y borra los datos del navegador', async ({ page }) => {
+  await page.goto('/app/plan');
+  await page.getByRole('button', { name: 'Cerrar mi cuenta' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Cerrar mi cuenta' });
+  await expect(dialogo).toContainText('En la demostración no hay cuenta');
+  const borrar = dialogo.getByRole('button', { name: 'Borrar los datos' });
+  await expect(borrar).toBeDisabled();
+  await dialogo.getByLabel('Escribe CERRAR para confirmar').fill('cerra');
+  await expect(borrar).toBeDisabled();
+  await dialogo.getByLabel('Escribe CERRAR para confirmar').fill('cerrar');
+  await borrar.click();
+  await expect(page).toHaveURL(/\/cuenta-cerrada$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Borramos los datos' })).toBeVisible();
+  expect(await page.evaluate(() => window.localStorage.getItem('entre-hermanos:v1'))).toBeNull();
+});

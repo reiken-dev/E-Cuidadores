@@ -124,7 +124,9 @@ export function privacidad(): TextoLegal {
             ? 'conservamos la información hasta ' + DIAS_CONSERVAR_DATOS + ' días por si quieres volver, y después la borramos.'
             : 'podrás pedir una copia de tus datos y su borrado escribiendo a ' + emailLegal + '.'),
         'Hay una excepción: lo que una ley nos obligue a conservar más tiempo, como los comprobantes y registros de pago. Esos registros no incluyen datos de salud.',
-        'Si pides eliminar tu cuenta, el borrado alcanza a las notas, medicinas, citas e historial de dosis de tu círculo, salvo lo que otros hermanos sigan usando con su propia cuenta.',
+        CONECTADO
+          ? 'Si eliminas tu cuenta y tú creaste el círculo, se borran el círculo y todo lo que tiene (notas, medicinas, citas e historial de dosis), también lo que anotaron tus hermanos. Si eres un hermano invitado, sales del círculo y las dosis y notas que anotaste se quedan para tu familia, con el autor cambiado a "Un familiar" (el texto de las notas no cambia). En ambos casos conservamos el registro de pagos, que no tiene datos de salud.'
+          : 'Si pides eliminar tu cuenta, el borrado alcanza a las notas, medicinas, citas e historial de dosis de tu círculo, salvo lo que otros hermanos sigan usando con su propia cuenta.',
       ],
     },
     {
@@ -140,7 +142,9 @@ export function privacidad(): TextoLegal {
           'Recibir una copia de tus datos en un formato que puedas llevarte (portabilidad).',
         ),
         'Desde la aplicación, en Familia, en la sección "Tus datos", puedes descargar una copia de lo que tienes guardado o borrar los datos guardados en tu dispositivo, sin pedirnos nada.',
-        `Para cerrar tu cuenta y borrar lo que está en nuestros servidores, o para cualquier otro derecho, escríbenos a ${emailLegal} desde el correo de tu cuenta. Te respondemos en un máximo de 15 días hábiles.`,
+        CONECTADO
+          ? `Para cerrar tu cuenta y borrar lo que está en nuestros servidores, usa el botón "Cerrar mi cuenta" en "Tu suscripción": se hace en el momento. Cerrar la cuenta no cancela el cobro: la suscripción se cancela en el panel de compras de Hotmart. Para cualquier otro derecho, escríbenos a ${emailLegal} desde el correo de tu cuenta. Te respondemos en un máximo de 15 días hábiles.`
+          : `Para cerrar tu cuenta y borrar lo que está en nuestros servidores, o para cualquier otro derecho, escríbenos a ${emailLegal} desde el correo de tu cuenta. Te respondemos en un máximo de 15 días hábiles.`,
         `Si crees que no respetamos tus derechos, puedes acudir a la autoridad de protección de datos de tu país. Aplicamos ${leyAplicable} en materia de datos personales.`,
       ],
     },

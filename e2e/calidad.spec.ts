@@ -19,6 +19,7 @@ const PANTALLAS = [
   '/app/resumen',
   '/app/simple',
   '/privacidad',
+  '/cuenta-cerrada',
 ];
 
 // Recorre el onboarding hasta la muestra del valor (mismo recorrido que recorrido.spec.ts).

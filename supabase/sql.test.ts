@@ -882,3 +882,91 @@ describe('cron de retención (cron-retencion.sql, ECU-6)', () => {
     await como(db, 'service_role', null, async () => expect((await db.query<{ r: boolean }>(`select public.reservar_envio('${A}','pagador_fantasma','k') as r`)).rows[0].r).toBe(true));
   }, 60000);
 });
+
+describe('cerrar mi cuenta (cerrar-cuenta.sql, ECU-12)', () => {
+  async function conCierre() {
+    const t = await dosCuentas();
+    await t.db.exec(leer('invitaciones.sql'));
+    await t.db.exec(leer('cron-retencion.sql'));
+    await t.db.exec(leer('cerrar-cuenta.sql'));
+    const { db, A, B } = t;
+    // Actividad de las dos: dosis, nota, cita, invitación, compra pendiente con el correo de A y un pago en el libro.
+    await db.exec(`insert into public.dose_logs(circle_id,med_id,dose_date,dose_time,given_by,given_by_name) values ('${C}','${M}',current_date,'08:00','${A}','Ana')`);
+    await db.exec(`insert into public.dose_logs(circle_id,med_id,dose_date,dose_time,given_by,given_by_name) values ('${C}','${M}',current_date-1,'08:00','${B}','Bea')`);
+    await db.exec(`insert into public.notes(circle_id,kind,body,author_id,author_name) values ('${C}','otra','Comió bien','${B}','Bea')`);
+    await db.exec(`insert into public.appointments(circle_id,title,appt_date,appt_time,attendee_id) values ('${C}','Control',current_date+3,'10:00','${B}')`);
+    await db.exec(`insert into public.invitations(circle_id,code,expires_at,created_by) values ('${C}','K7QD-3MPX',now()+interval '7 days','${A}')`);
+    await db.exec(`insert into public.pending_purchases(buyer_email,status) values ('a@x.com','active')`);
+    await db.exec(`insert into public.payment_events(hotmart_transaction,event,buyer_email,amount_minor,currency,payload) values ('HP1','PURCHASE_APPROVED','a@x.com',900,'USD','{}')`);
+    return t;
+  }
+  const cerrar = (u: string) => `select public.cerrar_cuenta('${u}') as r`;
+  const cuenta = async (db: PGlite, sql: string) => Number((await db.query<{ n: string }>(`select count(*) as n from ${sql}`)).rows[0].n);
+  const filasDelCirculo = async (db: PGlite) => {
+    const tablas = ['public.circles where id', 'public.members where circle_id', 'public.meds where circle_id', 'public.dose_logs where circle_id', 'public.appointments where circle_id', 'public.notes where circle_id', 'public.invitations where circle_id'];
+    let total = 0;
+    for (const t of tablas) total += await cuenta(db, `${t} = '${C}'`);
+    return total;
+  };
+
+  it('se ejecuta sin errores y dos veces seguidas (idempotente)', async () => {
+    const { db } = await conCierre();
+    await expect(db.exec(leer('cerrar-cuenta.sql'))).resolves.not.toThrow();
+  }, 60000);
+
+  it('organizadora: no queda ninguna fila del círculo, ni su compra pendiente; el libro de ingresos se conserva', async () => {
+    const { db, A, B } = await conCierre();
+    expect((await db.query<{ r: string }>(cerrar(A))).rows[0].r).toBe('organizador');
+    await db.exec(`delete from auth.users where id = '${A}'`);
+    expect(await filasDelCirculo(db)).toBe(0);
+    expect(await cuenta(db, `public.members where user_id = '${B}'`)).toBe(0); // la hermana pierde el acceso
+    expect(await cuenta(db, `public.pending_purchases where buyer_email = 'a@x.com'`)).toBe(0);
+    expect(await cuenta(db, `public.subscriptions where user_id = '${A}'`)).toBe(0);
+    expect(await cuenta(db, `public.payment_events`)).toBe(1);
+  }, 60000);
+
+  it('hermana: sale del círculo y sus anotaciones quedan como «Un familiar»; el círculo sigue intacto', async () => {
+    const { db, A, B } = await conCierre();
+    expect((await db.query<{ r: string }>(cerrar(B))).rows[0].r).toBe('miembro');
+    await db.exec(`delete from auth.users where id = '${B}'`);
+    expect(await cuenta(db, `public.members where user_id = '${B}'`)).toBe(0);
+    expect(await cuenta(db, `public.circles where id = '${C}' and created_by = '${A}'`)).toBe(1);
+    const dosis = (await db.query<{ given_by: string | null; given_by_name: string }>(`select given_by, given_by_name from public.dose_logs order by dose_date`)).rows;
+    expect(dosis).toEqual([
+      { given_by: null, given_by_name: 'Un familiar' },
+      { given_by: A, given_by_name: 'Ana' },
+    ]);
+    const nota = (await db.query<{ author_id: string | null; author_name: string }>(`select author_id, author_name from public.notes`)).rows;
+    expect(nota).toEqual([{ author_id: null, author_name: 'Un familiar' }]);
+    expect((await db.query<{ attendee_id: string | null }>(`select attendee_id from public.appointments`)).rows).toEqual([{ attendee_id: null }]);
+    expect(await cuenta(db, `public.pending_purchases`)).toBe(1); // la compra pendiente de A no es de B
+  }, 60000);
+
+  it('si la última persona del círculo cierra su cuenta, el círculo se borra', async () => {
+    const { db, A, B } = await conCierre();
+    // El organizador se borró desde el panel de Supabase (sin cerrar_cuenta): el círculo queda sin organizador, con B.
+    await db.exec(`delete from auth.users where id = '${A}'`);
+    expect(await cuenta(db, `public.circles where id = '${C}' and created_by is null`)).toBe(1);
+    expect((await db.query<{ r: string }>(cerrar(B))).rows[0].r).toBe('miembro');
+    expect(await filasDelCirculo(db)).toBe(0);
+  }, 60000);
+
+  it('una cuenta sin círculo, repetir el cierre o un usuario nulo no fallan', async () => {
+    const { db, A, X } = await conCierre();
+    expect((await db.query<{ r: string }>(cerrar(X))).rows[0].r).toBe('sin_circulo');
+    expect((await db.query<{ r: string }>(cerrar(A))).rows[0].r).toBe('organizador');
+    expect((await db.query<{ r: string }>(cerrar(A))).rows[0].r).toBe('sin_circulo');
+    expect((await db.query<{ r: string }>(`select public.cerrar_cuenta(null) as r`)).rows[0].r).toBe('sin_circulo');
+  }, 60000);
+
+  it('anon y authenticated no la ejecutan (ni para sí mismos); service_role sí', async () => {
+    const { db, A, B } = await conCierre();
+    for (const rol of ['anon', 'authenticated'] as const) {
+      await como(db, rol, B, async () => {
+        await expect(db.query(cerrar(A))).rejects.toThrow();
+        await expect(db.query(cerrar(B))).rejects.toThrow();
+      });
+    }
+    await como(db, 'service_role', null, async () => expect((await db.query<{ r: string }>(cerrar(B))).rows[0].r).toBe('miembro'));
+  }, 60000);
+});
