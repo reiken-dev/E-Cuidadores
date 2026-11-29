@@ -1,5 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { MARCA } from '../lib/marca';
+
+// Con cuentas reales (supabase: true), /app pide sesión y lleva a /entrar: sus pantallas se prueban en la demostración.
+const CON_CUENTAS = MARCA.conexiones.supabase;
 
 // Calidad de cada pantalla principal (pilares Frontend, Diseño y UX/UI):
 // consola limpia, sin desbordes, objetivos táctiles de 44 px o más, y axe sin violaciones serias ni críticas,
@@ -20,7 +24,7 @@ const PANTALLAS = [
   '/app/simple',
   '/privacidad',
   '/cuenta-cerrada',
-];
+].filter((ruta) => !(CON_CUENTAS && ruta.startsWith('/app')));
 
 // Recorre el onboarding hasta la muestra del valor (mismo recorrido que recorrido.spec.ts).
 async function llegarALaMuestra(page: Page) {
@@ -44,7 +48,7 @@ async function llegarAlPaywall(page: Page) {
   await llegarALaMuestra(page);
   await page.getByRole('button', { name: 'Seguir', exact: true }).click();
   await page.getByRole('button', { name: 'Ver mi plan' }).click();
-  await expect(page.getByRole('button', { name: /Empezar mis|Activar mi Círculo/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /Empezar mis|Activar mi Círculo|Crear mi cuenta/ })).toBeVisible({ timeout: 15_000 });
 }
 
 async function revisar(page: Page) {
@@ -125,6 +129,7 @@ test('el CTA principal mide 56 px en móvil (landing y Hoy)', async ({ page }) =
   const cta = page.locator('a[data-cta="boton"]').first();
   await expect(cta).toBeVisible();
   expect(await altoDeDiseno(cta)).toBeGreaterThanOrEqual(56);
+  if (CON_CUENTAS) return; // Hoy pide sesión con cuentas reales
   // Hoy muestra "Confirmar dosis" solo mientras queda una dosis pendiente del día. Con el reloj real, después de
   // la última dosis de la demostración el botón no existe: se fija la mañana para que la prueba no dependa de la hora.
   const manana = new Date();
@@ -137,6 +142,7 @@ test('el CTA principal mide 56 px en móvil (landing y Hoy)', async ({ page }) =
 });
 
 test('el resumen para el médico muestra el nombre de quien se cuida y las alergias como dato de seguridad', async ({ page }) => {
+  test.skip(CON_CUENTAS, 'con cuentas reales /app pide sesión: esta prueba es de la demostración');
   await page.goto('/app/resumen');
   await expect(page.getByText(/^Paciente:/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Alergias · dato de seguridad' })).toBeVisible();
