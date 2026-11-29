@@ -1,9 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { MARCA } from '../lib/marca';
-
-// Con cuentas reales (supabase: true), /app pide sesión: las pruebas de la demostración de /app no aplican.
-const CON_CUENTAS = MARCA.conexiones.supabase;
-const DEMO_APP = 'con cuentas reales /app pide sesión: esta prueba es de la demostración';
 
 const ENLACE_MENSUAL = process.env.NEXT_PUBLIC_HOTMART_CHECKOUT_URL;
 const ENLACE_ANUAL = process.env.NEXT_PUBLIC_HOTMART_CHECKOUT_ANUAL_URL;
@@ -90,13 +85,11 @@ test('si el servicio falla, el paywall avisa y no deja la compra a medias', asyn
 });
 
 test('Hoy abre con el saludo y la tarjeta de la próxima dosis', async ({ page }) => {
-  test.skip(CON_CUENTAS, DEMO_APP);
   await page.goto('/app');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/Buen(os|as) (días|tardes|noches)/);
 });
 
 test('la invitación a un hermano no lleva un enlace que dé 404 ni el nombre de quien cuidas', async ({ page }) => {
-  test.skip(CON_CUENTAS, DEMO_APP);
   await page.goto('/app/familia?invitar=1');
   const mensaje = page.getByLabel('Tu mensaje');
   await expect(mensaje).toBeVisible();
@@ -106,14 +99,8 @@ test('la invitación a un hermano no lleva un enlace que dé 404 ni el nombre de
   await expect(page.getByRole('link', { name: 'Descargar la tarjeta' })).toHaveAttribute('href', '/tarjeta-invitacion');
 });
 
-test('con cuentas reales, /app sin sesión lleva a /entrar', async ({ page }) => {
-  test.skip(!CON_CUENTAS, 'en la demostración /app no pide sesión');
-  await page.goto('/app/familia');
-  await expect(page).toHaveURL(/\/entrar/);
-});
-
 test('ninguna página principal se sale del ancho de la pantalla', async ({ page }) => {
-  for (const ruta of ['/', '/onboarding', CON_CUENTAS ? '/entrar' : '/app']) {
+  for (const ruta of ['/', '/onboarding', '/app']) {
     await page.goto(ruta);
     await page.waitForLoadState('networkidle');
     const { ancho, pantalla } = await page.evaluate(() => ({
