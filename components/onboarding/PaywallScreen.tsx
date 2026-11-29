@@ -361,7 +361,7 @@ export function PaywallScreen({
                   : 'Demostración: no se cobra nada ni se crea una cuenta real.'}
               </span>
             )}
-            {`Garantía de ${GARANTIA_DIAS} días desde el primer cobro`}
+            {!sinCobro && `Garantía de ${GARANTIA_DIAS} días desde el primer cobro`}
           </p>
         </motion.div>
 

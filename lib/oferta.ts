@@ -36,7 +36,12 @@ export const PRECIO_ANIO = 79.9;
 export const MONEDA_SIMBOLO = 'US$';
 export const MONEDA_DECIMALES = 2;
 
-export const tieneTrial = TRIAL_DIAS > 0;
+/**
+ * Cuentas reales (supabase: true) sin ningún enlace de cobro: prueba en producción antes de Hotmart (ECU-17).
+ * Nadie puede pagar, así que no se promete prueba gratis ni primer cobro en ninguna pantalla.
+ */
+export const CUENTAS_SIN_COBRO = MARCA.conexiones.supabase && !MARCA.checkoutUrl && !MARCA.checkoutAnualUrl;
+export const tieneTrial = TRIAL_DIAS > 0 && !CUENTAS_SIN_COBRO;
 /** Formatea un precio con la moneda de arriba. (El nombre viene de la primera versión; sirve para cualquier moneda.) */
 export const usd = (n: number) => `${MONEDA_SIMBOLO}${n.toFixed(MONEDA_DECIMALES)}`;
 export const PRECIO_ANIO_POR_MES = usd(PRECIO_ANIO / 12);
