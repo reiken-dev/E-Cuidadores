@@ -1,4 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { MARCA } from '../lib/marca';
+
+// Con cuentas reales (supabase: true), /app pide sesión: las pruebas de la demostración de /app no aplican.
+const CON_CUENTAS = MARCA.conexiones.supabase;
+const DEMO_APP = 'con cuentas reales /app pide sesión: esta prueba es de la demostración';
 
 const ENLACE_MENSUAL = process.env.NEXT_PUBLIC_HOTMART_CHECKOUT_URL;
 const ENLACE_ANUAL = process.env.NEXT_PUBLIC_HOTMART_CHECKOUT_ANUAL_URL;
@@ -25,7 +30,7 @@ async function llegarAlPaywall(page: Page, query = '') {
   await expect(page.getByRole('heading', { level: 1, name: 'Así se verá hoy para Rosa' })).toBeVisible();
   await page.getByRole('button', { name: 'Seguir', exact: true }).click();
   await page.getByRole('button', { name: 'Ver mi plan' }).click();
-  await expect(page.getByRole('button', { name: /Empezar mis|Activar mi Círculo/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: /Empezar mis|Activar mi Círculo|Crear mi cuenta/ })).toBeVisible({ timeout: 15_000 });
 }
 
 test('la landing tiene un solo título y su CTA lleva al recorrido', async ({ page }) => {
@@ -61,7 +66,9 @@ test('sin la autorización de datos de salud, la medicina no avanza', async ({ p
 test('sin enlace de cobro, el CTA del paywall es una demostración y no cobra', async ({ page }) => {
   test.skip(Boolean(ENLACE_MENSUAL || ENLACE_ANUAL), 'hay enlace de cobro conectado: ver la prueba de Hotmart');
   await llegarAlPaywall(page);
-  await page.getByRole('button', { name: /Empezar mis|Activar mi Círculo/ }).click();
+  // Con cuentas reales y sin cobro, el paywall no dice «demostración»: avisa que aún no se aceptan pagos.
+  await expect(page.getByText(CON_CUENTAS ? /Todavía no aceptamos pagos/ : /Demostración: no se cobra nada/)).toBeVisible();
+  await page.getByRole('button', { name: /Empezar mis|Activar mi Círculo|Crear mi cuenta/ }).click();
   await expect(page).toHaveURL(/\/entrar/, { timeout: 10_000 });
 });
 
@@ -70,7 +77,7 @@ test('con el enlace de Hotmart conectado, el CTA lleva a Hotmart', async ({ page
   // El enlace real no se abre en la prueba: se responde aquí y se comprueba a dónde llegó el navegador.
   await page.route(`${ENLACE_MENSUAL}**`, (ruta) => ruta.fulfill({ status: 200, contentType: 'text/html', body: '<h1>cobro</h1>' }));
   await llegarAlPaywall(page);
-  await page.getByRole('button', { name: /Empezar mis|Activar mi Círculo/ }).click();
+  await page.getByRole('button', { name: /Empezar mis|Activar mi Círculo|Crear mi cuenta/ }).click();
   await expect(page).toHaveURL(ENLACE_MENSUAL!, { timeout: 10_000 });
 });
 
@@ -80,16 +87,18 @@ test('si el servicio falla, el paywall avisa y no deja la compra a medias', asyn
   // El parámetro simularError solo funciona en desarrollo. En producción,
   // probamos el error real de falta de conexión después de cargar la pantalla.
   await page.context().setOffline(true);
-  await page.getByRole('button', { name: /Empezar mis|Activar mi Círculo/ }).click();
+  await page.getByRole('button', { name: /Empezar mis|Activar mi Círculo|Crear mi cuenta/ }).click();
   await expect(page.getByText('Parece que no tienes conexión. No se cobró nada. Conéctate e inténtalo de nuevo.')).toBeVisible({ timeout: 10_000 });
 });
 
 test('Hoy abre con el saludo y la tarjeta de la próxima dosis', async ({ page }) => {
+  test.skip(CON_CUENTAS, DEMO_APP);
   await page.goto('/app');
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/Buen(os|as) (días|tardes|noches)/);
 });
 
 test('la invitación a un hermano no lleva un enlace que dé 404 ni el nombre de quien cuidas', async ({ page }) => {
+  test.skip(CON_CUENTAS, DEMO_APP);
   await page.goto('/app/familia?invitar=1');
   const mensaje = page.getByLabel('Tu mensaje');
   await expect(mensaje).toBeVisible();
@@ -99,8 +108,14 @@ test('la invitación a un hermano no lleva un enlace que dé 404 ni el nombre de
   await expect(page.getByRole('link', { name: 'Descargar la tarjeta' })).toHaveAttribute('href', '/tarjeta-invitacion');
 });
 
+test('con cuentas reales, /app sin sesión lleva a /entrar', async ({ page }) => {
+  test.skip(!CON_CUENTAS, 'en la demostración /app no pide sesión');
+  await page.goto('/app/familia');
+  await expect(page).toHaveURL(/\/entrar/);
+});
+
 test('ninguna página principal se sale del ancho de la pantalla', async ({ page }) => {
-  for (const ruta of ['/', '/onboarding', '/app']) {
+  for (const ruta of ['/', '/onboarding', CON_CUENTAS ? '/entrar' : '/app']) {
     await page.goto(ruta);
     await page.waitForLoadState('networkidle');
     const { ancho, pantalla } = await page.evaluate(() => ({
@@ -112,6 +127,7 @@ test('ninguna página principal se sale del ancho de la pantalla', async ({ page
 });
 
 test('en la demostración, «Cerrar mi cuenta» pide escribir la palabra y borra los datos del navegador', async ({ page }) => {
+  test.skip(CON_CUENTAS, DEMO_APP);
   await page.goto('/app/plan');
   await page.getByRole('button', { name: 'Cerrar mi cuenta' }).click();
   const dialogo = page.getByRole('dialog', { name: 'Cerrar mi cuenta' });

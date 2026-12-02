@@ -6,12 +6,17 @@ import { Marco } from '@/app/entrar/EntrarForm';
 import { crearClienteNavegador } from '@/lib/supabase/navegador';
 import { crearCirculo } from '@/lib/datos/remoto';
 import { borrarBorrador, leerBorrador } from '@/lib/datos/borrador';
+import { destinoDelCobro } from '@/lib/cobro';
 import { enviarBienvenida } from './actions';
 
 const CAMPO =
   'h-14 w-full rounded-[var(--radius-button)] border border-[color-mix(in_oklab,var(--text-tertiary)_30%,transparent)] bg-[var(--surface)] px-5 text-[16px] text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none transition-colors focus:border-[var(--accent)]';
 
-const SIN_SUSCRIPCION = 'Tu compra aún no está activa. Cuando se confirme el pago podrás crear tu círculo: vuelve a intentarlo en unos minutos.';
+// Sin enlace de cobro (prueba en producción, ECU-17) no hay compra que esperar: no se pide volver en unos minutos.
+const SIN_SUSCRIPCION =
+  destinoDelCobro('mensual').tipo === 'demo'
+    ? 'Tu cuenta todavía no tiene una suscripción activa. Aún no aceptamos pagos: cuando abramos los cobros podrás crear tu círculo.'
+    : 'Tu compra aún no está activa. Cuando se confirme el pago podrás crear tu círculo: vuelve a intentarlo en unos minutos.';
 const ERROR_GENERAL = 'No pudimos crear tu círculo. Revisa tu conexión e inténtalo de nuevo.';
 
 export default function BienvenidaForm() {

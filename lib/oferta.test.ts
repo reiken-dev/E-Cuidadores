@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GARANTIA_DIAS, MESES_GRATIS_ANUAL, OFERTA_ES_EJEMPLO, PRECIO_ANIO, PRECIO_ANIO_POR_MES, PRECIO_MES, PRECIOS_DE_EJEMPLO, TRIAL_DIAS, tieneTrial, textoMesesGratis, usd } from './oferta';
+import { CUENTAS_SIN_COBRO, GARANTIA_DIAS, MESES_GRATIS_ANUAL, OFERTA_ES_EJEMPLO, PRECIO_ANIO, PRECIO_ANIO_POR_MES, PRECIO_MES, PRECIOS_DE_EJEMPLO, TRIAL_DIAS, tieneTrial, textoMesesGratis, usd } from './oferta';
 
 describe('oferta editable', () => {
   it('la garantía nunca baja del derecho de arrepentimiento de 7 días', () => {
@@ -24,8 +24,12 @@ describe('oferta editable', () => {
     expect(PRECIO_MES).toBeGreaterThanOrEqual(4.99);
     expect(PRECIO_MES).toBeLessThanOrEqual(9.99);
   });
-  it('tieneTrial refleja los días de prueba', () => {
-    expect(tieneTrial).toBe(TRIAL_DIAS > 0);
+  it('tieneTrial refleja los días de prueba, salvo con cuentas reales sin cobro (no se promete una prueba que no existe)', () => {
+    expect(tieneTrial).toBe(TRIAL_DIAS > 0 && !CUENTAS_SIN_COBRO);
+  });
+  it('CUENTAS_SIN_COBRO: cuentas reales y ningún enlace de cobro', async () => {
+    const { MARCA } = await import('./marca');
+    expect(CUENTAS_SIN_COBRO).toBe(MARCA.conexiones.supabase && !MARCA.checkoutUrl && !MARCA.checkoutAnualUrl);
   });
   it('la marca de ejemplo de la oferta sale de la bandera de configuración', () => {
     expect(OFERTA_ES_EJEMPLO).toBe(PRECIOS_DE_EJEMPLO);

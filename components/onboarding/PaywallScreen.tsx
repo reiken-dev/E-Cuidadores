@@ -164,6 +164,8 @@ export function PaywallScreen({
   const timer = useRef<number | null>(null);
   const beneficios = useMemo(() => ordenarBeneficios(preocupacion), [preocupacion]);
   const enDemo = destinoDelCobro(plan).tipo === 'demo';
+  // Cuentas reales sin cobro conectado (prueba en producción, ECU-17): se crea una cuenta de verdad, pero nadie puede pagar.
+  const sinCobro = enDemo && MARCA.conexiones.supabase;
 
   useEffect(
     () => () => {
@@ -347,13 +349,19 @@ export function PaywallScreen({
             ) : error ? (
               'Intentar de nuevo'
             ) : (
-              tieneTrial ? `Empezar mis ${TRIAL_DIAS} días de prueba` : 'Activar mi Círculo de Cuidado'
+              sinCobro ? 'Crear mi cuenta' : tieneTrial ? `Empezar mis ${TRIAL_DIAS} días de prueba` : 'Activar mi Círculo de Cuidado'
             )}
           </motion.button>
           <p className="mt-2 text-balance text-center text-[16px] leading-snug text-[var(--text-secondary)]">
             {tieneTrial && !enDemo && <span className="block font-semibold text-[var(--text-primary)]">{`${TRIAL_DIAS} días de prueba, sin cobro hoy`}</span>}
-            {enDemo && <span className="block font-semibold text-[var(--text-primary)]">Demostración: no se cobra nada ni se crea una cuenta real.</span>}
-            {`Garantía de ${GARANTIA_DIAS} días desde el primer cobro`}
+            {enDemo && (
+              <span className="block font-semibold text-[var(--text-primary)]">
+                {sinCobro
+                  ? 'Todavía no aceptamos pagos: puedes crear tu cuenta, pero aún no podrás crear tu círculo.'
+                  : 'Demostración: no se cobra nada ni se crea una cuenta real.'}
+              </span>
+            )}
+            {!sinCobro && `Garantía de ${GARANTIA_DIAS} días desde el primer cobro`}
           </p>
         </motion.div>
 

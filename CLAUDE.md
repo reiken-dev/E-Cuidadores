@@ -5,13 +5,13 @@
 ## Qué es esta plantilla
 - Una app Next.js 16 que el alumno personaliza y vende: un panel para cuidar a un familiar (medicinas, citas, bitácora y familia).
 - Tras `npm install`, y antes de escribir código, lee la guía de Next.js en `node_modules/next/dist/docs/`: cambia respecto a lo que conoces.
-- Con `supabase: false` (hoy) todo se guarda en el navegador (`lib/store.ts`); con `supabase: true`, en Supabase (adaptador en `lib/datos/`).
+- Con `supabase: false` todo se guarda en el navegador (`lib/store.ts`); con `supabase: true`, en Supabase (adaptador en `lib/datos/`).
 - Obligatorios para vender: Supabase y Hotmart (el gate lo exige). Resend es opcional: si no envía correos, se queda en `false`. GitHub y Vercel sirven para publicar.
 
 ## Qué está hecho y qué no
 - Hecho: landing, paywall, onboarding, app de demostración, páginas legales (borradores) y el gate `npm run verificar`.
 - Hecho en código (épica E1, ECU-2 a ECU-10 y ECU-6): sesión real, webhook de Hotmart (`app/api/hotmart`), correos con Resend (`resend: true`), datos en Supabase, invitar hermanos, ver los cambios de los demás (sondeo cada 30 s), vigencia por fecha y cron de retención con baja (`MARKETING_ACTIVO = false`).
-- Sin probar en producción: `supabase` y `hotmart` siguen en `false` en `lib/marca.ts` hasta probarlos de punta a punta (ECU-17 y ECU-18).
+- `supabase: true` en producción desde ECU-17, para probar las cuentas reales de punta a punta. `hotmart` sigue en `false` hasta probarlo (ECU-18): nadie puede pagar todavía, y la suscripción de una cuenta de prueba se crea a mano en Supabase.
 - Hecho en código, sin probar con Supabase real (ECU-12): cerrar la cuenta desde «Tu suscripción» (`app/app/plan/actions.ts`, `supabase/cerrar-cuenta.sql`).
 - No hecho (épica E2, `docs/backlog/E2-listo-para-vender/`): borrado automático tras cancelar, aviso de renovación anual (por eso `COMPROMISOS_LEGALES_CUMPLIDOS = false`), recordatorios push de dosis y citas, y los datos legales del titular. No hay proveedor de medición, por decisión del alumno.
 - `/app` ya tiene el guard: con `supabase: true` y sin sesión real, redirige a `/entrar`.

@@ -160,7 +160,8 @@ export default function LandingPage() {
               ? `Gratis ${TRIAL_DIAS} días, luego [acento]${usd(PRECIO_ANIO / 365)} al día[/acento]`
               : `Un precio claro, [acento]${usd(PRECIO_ANIO / 365)} al día[/acento]`
         }
-        enlace={{ label: 'Antes de decidir, explora la app', href: '/app' }}
+        // Con cuentas reales, /app pide sesión: el enlace lleva a la muestra del recorrido en vez de a /entrar.
+        enlace={MARCA.conexiones.supabase ? { label: 'Antes de decidir, mira cómo funciona', href: '/onboarding' } : { label: 'Antes de decidir, explora la app', href: '/app' }}
         trialDias={tieneTrial ? TRIAL_DIAS : undefined}
         anual={{
           nombre: 'Anual',

@@ -14,6 +14,7 @@
 
 import { crearClienteNavegador } from '@/lib/supabase/navegador';
 import { MARCA } from '@/lib/marca';
+import { CUENTAS_SIN_COBRO } from '@/lib/oferta';
 import { normalizarCodigo, rutaUnirme } from '@/lib/invitacion';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -578,9 +579,11 @@ export default function EntrarForm() {
           )}
         </div>
 
-        <p className="mt-3 text-[16px] text-[var(--text-tertiary)]">
-          ¿Compraste por Hotmart? Usa el correo con el que hiciste tu compra.
-        </p>
+        {!CUENTAS_SIN_COBRO && (
+          <p className="mt-3 text-[16px] text-[var(--text-tertiary)]">
+            ¿Compraste por Hotmart? Usa el correo con el que hiciste tu compra.
+          </p>
+        )}
       </div>
     </Marco>
   );
